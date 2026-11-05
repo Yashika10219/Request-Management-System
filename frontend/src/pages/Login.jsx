@@ -31,48 +31,105 @@ function Login() {
 
   return (
     <div className="auth-page">
-      <div className="auth-card">
-        <div className="brand">
+      <section className="auth-visual">
+        <div className="visual-brand">
           <div className="brand-icon">R</div>
           <span>RequestFlow</span>
         </div>
 
-        <h1>Welcome back</h1>
-        <p className="subtitle">
-          Sign in to manage your service requests.
-        </p>
+        <div className="visual-content">
+          <span className="visual-tag">SMART REQUEST MANAGEMENT</span>
+          <h1>Every request.<br />One simple flow.</h1>
+          <p>
+            Manage requests, track progress and stay connected
+            with your team — all in one place.
+          </p>
 
-        {error && <div className="error-message">{error}</div>}
+          <div className="visual-preview">
+            <div className="preview-top">
+              <span>Request Overview</span>
+              <span className="preview-dots">•••</span>
+            </div>
 
-        <form onSubmit={handleSubmit}>
-          <label>Email address</label>
-          <input
-            type="email"
-            placeholder="Enter your email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            required
-          />
+            <div className="preview-item">
+              <div className="preview-symbol">✓</div>
+              <div>
+                <strong>Request submitted</strong>
+                <small>Your request is in the system</small>
+              </div>
+              <span className="preview-status">Done</span>
+            </div>
 
-          <label>Password</label>
-          <input
-            type="password"
-            placeholder="Enter your password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            required
-          />
+            <div className="preview-item">
+              <div className="preview-symbol pending">↗</div>
+              <div>
+                <strong>Under review</strong>
+                <small>Team is reviewing your request</small>
+              </div>
+              <span className="preview-status reviewing">Active</span>
+            </div>
 
-          <button className="primary-btn" disabled={loading}>
-            {loading ? "Signing in..." : "Sign In"}
-          </button>
-        </form>
+            <div className="preview-progress">
+              <span></span>
+            </div>
+            <small className="preview-caption">Simple. Organized. Efficient.</small>
+          </div>
+        </div>
 
-        <p className="auth-footer">
-          Don't have an account?{" "}
-          <Link to="/register">Create account</Link>
-        </p>
-      </div>
+        <div className="visual-bottom">
+          © 2026 RequestFlow. All rights reserved.
+        </div>
+      </section>
+
+      <section className="auth-panel">
+        <div className="auth-form-card">
+          <div className="mobile-brand">
+            <div className="brand-icon">R</div>
+            <span>RequestFlow</span>
+          </div>
+
+          <span className="form-eyebrow">WELCOME BACK</span>
+          <h2>Sign in to your account</h2>
+          <p className="form-description">
+            Enter your details to access your workspace.
+          </p>
+
+          {error && <div className="error-message">{error}</div>}
+
+          <form onSubmit={handleSubmit}>
+            <div className="auth-field">
+              <label>Email address</label>
+              <input
+                type="email"
+                placeholder="name@example.com"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                required
+              />
+            </div>
+
+            <div className="auth-field">
+              <label>Password</label>
+              <input
+                type="password"
+                placeholder="Enter your password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                required
+              />
+            </div>
+
+            <button className="primary-btn auth-submit" disabled={loading}>
+              {loading ? "Signing in..." : "Sign In"}
+              {!loading && <span>→</span>}
+            </button>
+          </form>
+
+          <p className="auth-footer">
+            Don't have an account? <Link to="/register">Create account</Link>
+          </p>
+        </div>
+      </section>
     </div>
   );
 }

@@ -44,9 +44,11 @@ class RequestResponse(BaseModel):
     id: int
     request_code: str
     user_id: int
+    requester: Optional[str] = None
     category: str
     priority: str
     description: str
+    assigned_staff: Optional[str] = None
     attachment_path: Optional[str] = None
     status: str
     assigned_to: Optional[int] = None

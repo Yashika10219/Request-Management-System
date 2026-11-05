@@ -6,7 +6,7 @@ from fastapi import (
     APIRouter, Depends, HTTPException,
     UploadFile, File, Form
 )
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, aliased
 
 from app.database import get_db
 from app.models import User, ServiceRequest, RequestHistory
@@ -137,16 +137,45 @@ def get_my_requests(
 
 # ADMIN: VIEW ALL REQUESTS
 
+# ADMIN: VIEW ALL REQUESTS
+
 @router.get("/admin/all", response_model=list[RequestResponse])
 def get_all_requests(
     db: Session = Depends(get_db),
     admin: User = Depends(require_roles("Admin"))
 ):
-    return (
-        db.query(ServiceRequest)
+    StaffUser = aliased(User)
+
+    results = (
+        db.query(
+            ServiceRequest,
+            User.full_name.label("requester_name"),
+            StaffUser.full_name.label("staff_name")
+        )
+        .join(
+            User,
+            ServiceRequest.user_id == User.user_id
+        )
+        .outerjoin(
+            StaffUser,
+            ServiceRequest.assigned_to == StaffUser.user_id
+        )
         .order_by(ServiceRequest.id.desc())
         .all()
     )
+
+    return [
+        {
+            **{
+                key: value
+                for key, value in request.__dict__.items()
+                if not key.startswith("_")
+            },
+            "requester": requester_name,
+            "assigned_staff": staff_name
+        }
+        for request, requester_name, staff_name in results
+    ]
 
 
 # SUPPORT STAFF: VIEW ASSIGNED REQUESTS
