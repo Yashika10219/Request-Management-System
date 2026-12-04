@@ -1,10 +1,9 @@
 
 from sqlalchemy import (
     Column, Integer, String, DateTime, Text,
-    ForeignKey, func
+    ForeignKey, Boolean, func
 )
 from app.database import Base
-
 
 class User(Base):
     __tablename__ = "users"
@@ -14,6 +13,7 @@ class User(Base):
     email = Column(String(150), unique=True, nullable=False, index=True)
     password = Column(String(255), nullable=False)
     role = Column(String(30), nullable=False, default="Employee")
+    profile_image = Column(String(500), nullable=True)
     created_at = Column(DateTime, server_default=func.now())
 
 
@@ -53,3 +53,35 @@ class RequestHistory(Base):
     new_status = Column(String(30), nullable=True)
     comment = Column(Text, nullable=True)
     created_at = Column(DateTime, server_default=func.now())
+ 
+class Notification(Base):
+    __tablename__ = "notifications"
+
+    id = Column(Integer, primary_key=True, index=True)
+
+    user_id = Column(
+        Integer,
+        ForeignKey("users.user_id", ondelete="CASCADE"),
+        nullable=False,
+        index=True
+    )
+
+    title = Column(String(150), nullable=False)
+    message = Column(Text, nullable=False)
+
+    request_id = Column(
+        Integer,
+        ForeignKey("service_requests.id", ondelete="CASCADE"),
+        nullable=True
+    )
+
+    is_read = Column(
+        Boolean,
+        nullable=False,
+        default=False
+    )
+
+    created_at = Column(
+        DateTime,
+        server_default=func.now()
+    )

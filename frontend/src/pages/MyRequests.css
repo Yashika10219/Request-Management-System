@@ -1,0 +1,214 @@
+
+/* ===== Request Activity Panel ===== */
+
+.activity-panel {
+  margin-top: 24px;
+  padding: 28px;
+  border: 1px solid #e5eaf2;
+  border-radius: 16px;
+  background: #ffffff;
+  box-shadow: 0 8px 25px rgba(15, 23, 42, 0.05);
+  animation: activityFadeIn 0.3s ease;
+}
+
+@keyframes activityFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.activity-panel .content-card-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid #edf0f5;
+  margin-bottom: 24px;
+}
+
+.activity-panel .content-card-heading h3 {
+  font-size: 21px;
+  font-weight: 700;
+  color: #172554;
+  margin: 0 0 7px;
+}
+
+.activity-panel .content-card-heading p {
+  color: #64748b;
+  font-size: 13px;
+  margin: 0;
+}
+
+.activity-panel h4 {
+  font-size: 16px;
+  color: #1e293b;
+  font-weight: 700;
+  margin: 22px 0 16px;
+}
+
+/* ===== Activity Timeline ===== */
+
+.activity-item {
+  position: relative;
+  margin-left: 9px;
+  padding: 16px 18px 16px 25px;
+  border-left: 2px solid #dbeafe;
+  border-bottom: 1px solid #edf0f5;
+  background: #f8faff;
+  transition: background 0.2s ease;
+}
+
+.activity-item::before {
+  content: "";
+  position: absolute;
+  left: -7px;
+  top: 21px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #2563eb;
+  border: 3px solid #ffffff;
+  box-shadow: 0 0 0 2px #bfdbfe;
+}
+
+.activity-item:hover {
+  background: #eff6ff;
+}
+
+.activity-item strong {
+  display: block;
+  color: #1d4ed8;
+  font-size: 14px;
+  margin-bottom: 7px;
+}
+
+.activity-item p {
+  color: #475569;
+  font-size: 13px;
+  line-height: 1.6;
+  margin: 5px 0;
+  overflow-wrap: anywhere;
+}
+
+.activity-item small {
+  display: block;
+  color: #94a3b8;
+  font-size: 11px;
+  margin-top: 9px;
+}
+
+/* ===== Comment and Reopen Sections ===== */
+
+.comment-section,
+.reopen-section {
+  margin-top: 25px;
+  padding: 22px;
+  border-radius: 12px;
+  border: 1px solid #e2e8f0;
+  background: #f8fafc;
+}
+
+.comment-section h4,
+.reopen-section h4 {
+  margin-top: 0;
+  margin-bottom: 14px;
+  font-size: 16px;
+  color: #172554;
+}
+
+.activity-textarea {
+  display: block;
+  width: 100%;
+  min-height: 95px;
+  resize: vertical;
+  padding: 13px 15px;
+  margin-bottom: 15px;
+  border: 1px solid #cbd5e1;
+  border-radius: 9px;
+  background: #ffffff;
+  color: #1e293b;
+  font-family: inherit;
+  font-size: 13px;
+  line-height: 1.6;
+  outline: none;
+  transition: border-color 0.2s, box-shadow 0.2s;
+  box-sizing: border-box;
+}
+
+.activity-textarea::placeholder {
+  color: #94a3b8;
+}
+
+.activity-textarea:focus {
+  border-color: #2563eb;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+}
+
+/* ===== Activity Buttons ===== */
+
+.activity-panel .primary-btn,
+.activity-panel .secondary-btn {
+  min-height: 39px;
+  padding: 10px 18px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.activity-panel .primary-btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+  filter: brightness(0.94);
+}
+
+.activity-panel .primary-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.activity-panel .secondary-btn:hover {
+  background: #eff6ff;
+  border-color: #93c5fd;
+}
+
+/* ===== Responsive Design ===== */
+
+@media (max-width: 768px) {
+  .activity-panel {
+    padding: 17px;
+  }
+
+  .activity-panel .content-card-heading {
+    align-items: flex-start;
+  }
+
+  .activity-panel .content-card-heading h3 {
+    font-size: 18px;
+  }
+
+  .comment-section,
+  .reopen-section {
+    padding: 15px;
+  }
+
+  .activity-item {
+    padding-left: 20px;
+  }
+}
+
+@media (max-width: 480px) {
+  .activity-panel .content-card-heading {
+    flex-direction: column;
+  }
+
+  .activity-panel .content-card-heading .secondary-btn {
+    align-self: flex-start;
+  }
+}

@@ -1,4 +1,7 @@
 ﻿import { useCallback, useEffect, useMemo, useState } from "react";
+import { Link } from "react-router-dom";
+import { useAuth } from "../context/AuthContext";
+import NotificationBell from "../components/NotificationBell";
 import {
   LayoutDashboard,
   ClipboardList,
@@ -209,9 +212,11 @@ function getPriorityClass(priority) {
 }
 
 function AdminDashboard() {
+    const { user } = useAuth();
   const [activePage, setActivePage] = useState("Overview");
   const [requests, setRequests] = useState([]);
   const [analytics, setAnalytics] = useState(null);
+  const [slaAnalytics, setSlaAnalytics] = useState(null);
   const [apiConnected, setApiConnected] = useState(false);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -263,23 +268,30 @@ function AdminDashboard() {
 
   const loadRequests = useCallback(async (showLoader = true) => {
     if (showLoader) setLoading(true);
+try {
+  const requestData = await apiRequest("/requests/admin/all");
 
-    try {
-      const requestData = await apiRequest("/requests/admin/all");
+  const rawRequests = Array.isArray(requestData)
+    ? requestData
+    : requestData.requests || requestData.data || [];
 
-      const rawRequests = Array.isArray(requestData)
-        ? requestData
-        : requestData.requests || requestData.data || [];
+  const normalized = rawRequests.map(normalizeRequest);
 
-      const normalized = rawRequests.map(normalizeRequest);
+  setRequests(normalized);
+  setAnalytics(null);
+  setSlaAnalytics(null);
+  setApiConnected(true);
+  setError("");
 
-      setRequests(normalized);
-      setAnalytics(null);
-      setApiConnected(true);
-      setError("");
+  try {
+    const slaData = await apiRequest("/requests/admin/sla-analytics");
+    setSlaAnalytics(slaData);
+  } catch (slaError) {
+    console.error("SLA analytics loading failed:", slaError);
+  }
 
-      return normalized;
-    } catch (err) {
+  return normalized;
+       } catch (err) {
       setApiConnected(false);
       setError(`Backend connection failed: ${err.message}`);
       return null;
@@ -554,7 +566,14 @@ function AdminDashboard() {
             );
           })}
         </nav>
-
+                <Link
+          to="/profile"
+          className="nav-item"
+          onClick={() => setMobileMenuOpen(false)}
+        >
+          <UserRound size={19} />
+          <span>My Profile</span>
+        </Link>
         <div className="sidebar-bottom">
           <div className="sidebar-help-card">
             <div className="help-icon">
@@ -571,15 +590,30 @@ function AdminDashboard() {
           </div>
 
           <div className="sidebar-user">
-            <div className="user-avatar">
-              {(settings.displayName || "A").slice(0, 1).toUpperCase()}
-            </div>
-            <div className="user-info">
-              <strong>Yashika Singh</strong>
-              <span>Administrator</span>
-            </div>
-            <Settings size={17} className="user-settings-icon" />
-          </div>
+  <div className="user-avatar">
+    {user?.profile_image ? (
+      <img
+        src={`http://127.0.0.1:8000${user.profile_image}`}
+        alt="Profile"
+        style={{
+          width: "100%",
+          height: "100%",
+          objectFit: "cover",
+          borderRadius: "50%",
+        }}
+      />
+    ) : (
+      (user?.full_name || "A").slice(0, 1).toUpperCase()
+    )}
+  </div>
+
+  <div className="user-info">
+    <strong>{user?.full_name || "Administrator"}</strong>
+    <span>{user?.role || "Admin"}</span>
+  </div>
+
+  <Settings size={17} className="user-settings-icon" />
+</div>
         </div>
       </aside>
 
@@ -632,18 +666,7 @@ function AdminDashboard() {
               />
             </button>
 
-            <button
-              className="icon-button notification-button"
-              onClick={() => {
-                showMessage(
-                  `${pendingCount} request(s) are awaiting review.`
-                );
-              }}
-              title="Notifications"
-            >
-              <Bell size={18} />
-              {pendingCount > 0 && <span className="notification-dot" />}
-            </button>
+            <NotificationBell />
 
             <div className="topbar-avatar">
               {(settings.displayName || "A").slice(0, 1).toUpperCase()}
@@ -713,6 +736,7 @@ function AdminDashboard() {
         {activePage === "Analytics" && (
           <AnalyticsPage
             requests={requests}
+            slaAnalytics={slaAnalytics}
             stats={stats}
             statusChartData={statusChartData}
             priorityChartData={priorityChartData}
@@ -889,7 +913,7 @@ function AdminDashboard() {
             <StatusBadge status={historyRequest.status} />
           </div>
 
-          {historyLoading ? (
+                    {historyLoading ? (
             <div className="modal-loading">
               <LoaderCircle size={24} className="spin-animation" />
               <p>Loading request history...</p>
@@ -904,7 +928,7 @@ function AdminDashboard() {
               </p>
             </div>
           ) : (
-            <div className="history-timeline">
+            <div className="history-list">
               {history.map((item, index) => (
                 <div
                   className="history-item"
@@ -920,25 +944,24 @@ function AdminDashboard() {
                   <div className="history-item-content">
                     <div className="history-item-top">
                       <strong>
-                        {item.old_status || "Created"}
-                        {" -> "}
-                        {item.new_status || item.status || "Updated"}
+                        {item.action ||
+                          `${item.old_status || "Created"} → ${
+                            item.new_status || item.status || "Updated"
+                          }`}
                       </strong>
                     </div>
 
                     <p>
-                      {item.comment ||
-                        item.remarks ||
-                        "No remarks added for this update."}
+                      {item.comment || "No remarks added for this update."}
                     </p>
 
                     <div className="history-meta">
                       <span>
                         <UserRound size={13} />
-                        {item.actor_id
-                          ? `User #${item.actor_id}`
-                          : item.changed_by || "System"}
+                        {item.actor_name || item.changed_by || "System"}
                       </span>
+
+                      <span>{item.actor_role || "User"}</span>
 
                       <span>
                         <Clock3 size={13} />
@@ -1365,6 +1388,7 @@ function RequestsPage({
 
 function AnalyticsPage({
   requests,
+  slaAnalytics,
   stats,
   statusChartData,
   priorityChartData,
@@ -1382,6 +1406,36 @@ function AnalyticsPage({
   const assignedCount = requests.filter(
     (request) => request.assigned_to
   ).length;
+      const staffPerformance = Array.from(
+    requests.reduce((staffMap, request) => {
+      if (!request.assigned_to) return staffMap;
+
+      const staffId = String(request.assigned_to);
+
+      if (!staffMap.has(staffId)) {
+        staffMap.set(staffId, {
+          name: request.assigned_staff || "Unknown Staff",
+          assigned: 0,
+          inProgress: 0,
+          resolved: 0,
+        });
+      }
+
+      const staff = staffMap.get(staffId);
+
+      staff.assigned += 1;
+
+      if (request.status === "In Progress") {
+        staff.inProgress += 1;
+      }
+
+      if (["Resolved", "Approved"].includes(request.status)) {
+        staff.resolved += 1;
+      }
+
+      return staffMap;
+    }, new Map()).values()
+  ).sort((a, b) => a.name.localeCompare(b.name));
 
   return (
     <div className="page-content">
@@ -1518,7 +1572,64 @@ function AnalyticsPage({
           </div>
         </section>
       </div>
+      {/* Resolution Time & SLA Performance */}
+      <section className="panel chart-panel analytics-category-panel">
+        <div className="panel-heading">
+          <div>
+            <h3>Resolution Time & SLA Performance</h3>
+            <p>Track request resolution time against priority-based SLA targets</p>
+          </div>
+        </div>
 
+        <div className="stat-grid analytics-stat-grid">
+          <AnalyticsStat
+            title="Total Resolved"
+            value={slaAnalytics?.total_resolved ?? 0}
+            icon={CheckCircle2}
+            color="green"
+          />
+          <AnalyticsStat
+            title="Average Resolution"
+            value={`${slaAnalytics?.average_resolution_hours ?? 0} hrs`}
+            icon={Clock3}
+            color="blue"
+          />
+          <AnalyticsStat
+            title="SLA Met"
+            value={slaAnalytics?.sla_met ?? 0}
+            icon={CheckCircle2}
+            color="green"
+          />
+          <AnalyticsStat
+            title="SLA Breached"
+            value={(slaAnalytics?.sla_breached ?? 0) + (slaAnalytics?.pending_breached ?? 0)}
+            icon={CircleAlert}
+            color="amber"
+          />
+        </div>
+
+        <div className="sla-records-list">
+          {(slaAnalytics?.resolution_records ?? []).length === 0 ? (
+            <ChartEmpty />
+          ) : (
+            slaAnalytics.resolution_records.map((record) => (
+              <div className="sla-record-item" key={record.request_id}>
+                <div>
+                  <strong>Request #{record.request_id}</strong>
+                  <span>{record.priority} Priority</span>
+                </div>
+                <div>
+                  <strong>{record.resolution_hours} hrs</strong>
+                  <span>Target: {record.sla_target_hours} hrs</span>
+                </div>
+                <span className={record.sla_status === "Met" ? "sla-met" : "sla-breached"}>
+                  {record.sla_status}
+                </span>
+              </div>
+            ))
+          )}
+        </div>
+      </section>
       <section className="panel chart-panel analytics-category-panel">
         <div className="panel-heading">
           <div>
@@ -1563,6 +1674,54 @@ function AnalyticsPage({
               </BarChart>
             </ResponsiveContainer>
           </div>
+        )}
+      </section>
+      <section className="panel chart-panel analytics-category-panel">
+        <div className="panel-heading">
+          <div>
+            <h3>Staff Performance</h3>
+            <p>Request assignment and resolution performance by staff member</p>
+          </div>
+        </div>
+
+        {staffPerformance.length === 0 ? (
+          <ChartEmpty />
+        ) : (
+          <div className="staff-performance-list">
+  {staffPerformance.map((staff) => {
+    const completionRate = staff.assigned
+      ? Math.round((staff.resolved / staff.assigned) * 100)
+      : 0;
+
+    return (
+      <div className="staff-performance-item" key={staff.name}>
+        <div className="staff-performance-top">
+          <strong>{staff.name}</strong>
+          <span>{completionRate}% Completed</span>
+        </div>
+
+        <div className="staff-progress-track">
+          <div
+            className="staff-progress-fill"
+            style={{ width: `${completionRate}%` }}
+          />
+        </div>
+
+        <div className="staff-performance-stats">
+          <span>
+            Assigned: <strong>{staff.assigned}</strong>
+          </span>
+          <span>
+            In Progress: <strong>{staff.inProgress}</strong>
+          </span>
+          <span>
+            Resolved: <strong>{staff.resolved}</strong>
+          </span>
+        </div>
+      </div>
+    );
+  })}
+</div>
         )}
       </section>
     </div>

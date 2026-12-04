@@ -1,15 +1,98 @@
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import AppLayout from "../components/AppLayout";
 import { useAuth } from "../context/AuthContext";
 
 function Profile() {
-  const { user, updateProfile } = useAuth();
+  const { user, updateProfile, uploadProfilePhoto } = useAuth();
 
   const [fullName, setFullName] = useState(user?.full_name || "");
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+
+  const [selectedPhoto, setSelectedPhoto] = useState(null);
+  const [previewUrl, setPreviewUrl] = useState("");
+  const [photoLoading, setPhotoLoading] = useState(false);
+
+  const fileInputRef = useRef(null);
+
+  useEffect(() => {
+    return () => {
+      if (previewUrl) {
+        URL.revokeObjectURL(previewUrl);
+      }
+    };
+  }, [previewUrl]);
+
+  const profileImageUrl = previewUrl
+    ? previewUrl
+    : user?.profile_image
+      ? `http://127.0.0.1:8000${user.profile_image}`
+      : "";
+
+  const handlePhotoChange = (e) => {
+    const file = e.target.files?.[0];
+
+    if (!file) return;
+
+    setMessage("");
+    setError("");
+
+    const allowedTypes = [
+      "image/jpeg",
+      "image/png",
+      "image/webp",
+    ];
+
+    if (!allowedTypes.includes(file.type)) {
+      setError("Only JPG, PNG and WEBP images are allowed.");
+      e.target.value = "";
+      return;
+    }
+
+    if (file.size > 2 * 1024 * 1024) {
+      setError("Photo size must be less than 2 MB.");
+      e.target.value = "";
+      return;
+    }
+
+    setSelectedPhoto(file);
+    setPreviewUrl(URL.createObjectURL(file));
+  };
+
+  const handlePhotoUpload = async () => {
+    if (!selectedPhoto) {
+      setError("Please choose a photo first.");
+      return;
+    }
+
+    setPhotoLoading(true);
+    setMessage("");
+    setError("");
+
+    try {
+      await uploadProfilePhoto(selectedPhoto);
+
+      setSelectedPhoto(null);
+      setPreviewUrl("");
+      setMessage("Profile photo uploaded successfully!");
+
+      if (fileInputRef.current) {
+        fileInputRef.current.value = "";
+      }
+    } catch (err) {
+      const detail = err.response?.data?.detail;
+
+      setError(
+        typeof detail === "string"
+          ? detail
+          : "Unable to upload profile photo."
+      );
+    } finally {
+      setPhotoLoading(false);
+    }
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -28,6 +111,7 @@ function Profile() {
       setMessage("Profile updated successfully!");
     } catch (err) {
       const detail = err.response?.data?.detail;
+
       setError(
         typeof detail === "string"
           ? detail
@@ -58,13 +142,71 @@ function Profile() {
 
       <section className="content-card profile-content-card">
         <div className="profile-header">
-          <div className="profile-avatar">
-            {user?.full_name?.charAt(0).toUpperCase()}
+          <div
+            className="profile-avatar"
+            style={{
+              width: "90px",
+              height: "90px",
+              borderRadius: "50%",
+              overflow: "hidden",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              fontSize: "32px",
+              flexShrink: 0,
+            }}
+          >
+            {profileImageUrl ? (
+              <img
+                src={profileImageUrl}
+                alt="Profile"
+                style={{
+                  width: "100%",
+                  height: "100%",
+                  objectFit: "cover",
+                }}
+              />
+            ) : (
+              user?.full_name?.charAt(0).toUpperCase()
+            )}
           </div>
 
           <div>
             <h2>{user?.full_name}</h2>
             <p>{user?.role} Account</p>
+
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              onChange={handlePhotoChange}
+              style={{ display: "none" }}
+            />
+
+            <button
+              type="button"
+              className="primary-btn"
+              onClick={() => fileInputRef.current?.click()}
+              style={{ marginTop: "10px" }}
+            >
+              Choose Photo
+            </button>
+
+            {selectedPhoto && (
+              <button
+                type="button"
+                className="primary-btn"
+                onClick={handlePhotoUpload}
+                disabled={photoLoading}
+                style={{ marginTop: "10px", marginLeft: "8px" }}
+              >
+                {photoLoading ? "Uploading..." : "Upload Photo"}
+              </button>
+            )}
+
+            <small style={{ display: "block", marginTop: "8px" }}>
+              JPG, PNG or WEBP. Maximum size: 2 MB.
+            </small>
           </div>
         </div>
 

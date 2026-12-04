@@ -1,3 +1,4 @@
+
 import {
   createContext,
   useContext,
@@ -42,7 +43,6 @@ export function AuthProvider({ children }) {
     });
 
     const token = response.data.access_token;
-
     localStorage.setItem("access_token", token);
 
     try {
@@ -73,7 +73,19 @@ export function AuthProvider({ children }) {
     });
 
     setUser(response.data);
+    return response.data;
+  };
 
+  const uploadProfilePhoto = async (file) => {
+    const formData = new FormData();
+    formData.append("file", file);
+
+    const response = await api.post(
+      "/auth/profile/photo",
+      formData
+    );
+
+    setUser(response.data);
     return response.data;
   };
 
@@ -86,6 +98,7 @@ export function AuthProvider({ children }) {
         register,
         logout,
         updateProfile,
+        uploadProfilePhoto,
       }}
     >
       {children}

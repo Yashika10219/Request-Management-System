@@ -1,5 +1,7 @@
 ﻿import { useCallback, useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
+import NotificationBell from "../components/NotificationBell";
 
 const API_URL = "http://127.0.0.1:8000";
 
@@ -95,15 +97,45 @@ export default function SupportStaffDashboard() {
       <header className="support-header">
         <div className="support-welcome">
           <span className="support-eyebrow">WORKSPACE</span>
+          {user?.profile_image && (
+  <img
+    src={`http://127.0.0.1:8000${user.profile_image}`}
+    alt="Profile"
+    style={{
+      width: "55px",
+      height: "55px",
+      borderRadius: "50%",
+      objectFit: "cover",
+      marginBottom: "10px",
+    }}
+  />
+)}
           <h1>Support Staff Dashboard</h1>
           <p>
             Welcome back, <strong>{user?.full_name || "Support Staff"}</strong>
           </p>
         </div>
 
-        <button onClick={logout} className="support-logout-btn">
-          Logout
-        </button>
+                <div style={{ display: "flex", gap: "10px", alignItems: "center" }}>
+                  <NotificationBell />
+          <Link
+            to="/profile"
+            style={{
+              textDecoration: "none",
+              padding: "10px 16px",
+              borderRadius: "8px",
+              background: "#2563eb",
+              color: "#ffffff",
+              fontWeight: "600",
+            }}
+          >
+            My Profile
+          </Link>
+
+          <button onClick={logout} className="support-logout-btn">
+            Logout
+          </button>
+        </div>
       </header>
 
       <section className="support-content-card">

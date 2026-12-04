@@ -3,11 +3,18 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import AppLayout from "../components/AppLayout";
 import api from "../services/api";
+import "./MyRequests.css";
 
 function MyRequests() {
   const [requests, setRequests] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [selectedRequest, setSelectedRequest] = useState(null);
+  const [history, setHistory] = useState([]);
+  const [comment, setComment] = useState("");
+  const [reopenReason, setReopenReason] = useState("");
+  const [actionLoading, setActionLoading] = useState(false);
+  const [actionMessage, setActionMessage] = useState("");
 
   useEffect(() => {
     const fetchRequests = async () => {
@@ -32,7 +39,86 @@ function MyRequests() {
   const getStatusClass = (status) => {
     return status?.toLowerCase().replace(/\s+/g, "-") || "pending";
   };
+    const openActivity = async (request) => {
+    setSelectedRequest(request);
+    setHistory([]);
+    setComment("");
+    setReopenReason("");
+    setActionMessage("");
+    setActionLoading(true);
 
+    try {
+      const response = await api.get(`/requests/${request.id}/history`);
+      setHistory(response.data);
+    } catch (err) {
+      setActionMessage("Unable to load request activity.");
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
+  const submitComment = async () => {
+    if (!comment.trim() || !selectedRequest) return;
+
+    setActionLoading(true);
+    setActionMessage("");
+
+    try {
+      await api.post(
+        `/requests/${selectedRequest.id}/comments`,
+        { comment: comment.trim() }
+      );
+
+      setComment("");
+      const response = await api.get(
+        `/requests/${selectedRequest.id}/history`
+      );
+      setHistory(response.data);
+      setActionMessage("Comment added successfully.");
+    } catch (err) {
+      setActionMessage(
+        err.response?.data?.detail || "Unable to add comment."
+      );
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
+  const reopenRequest = async () => {
+    if (!reopenReason.trim() || !selectedRequest) return;
+
+    setActionLoading(true);
+    setActionMessage("");
+
+    try {
+      const response = await api.patch(
+        `/requests/${selectedRequest.id}/reopen`,
+        { reason: reopenReason.trim() }
+      );
+
+      setSelectedRequest(response.data);
+      setRequests((prev) =>
+        prev.map((r) =>
+          r.id === selectedRequest.id ? response.data : r
+        )
+      );
+
+      setReopenReason("");
+
+      const historyResponse = await api.get(
+        `/requests/${selectedRequest.id}/history`
+      );
+      setHistory(historyResponse.data);
+
+      setActionMessage("Request reopened successfully.");
+    } catch (err) {
+      setActionMessage(
+        err.response?.data?.detail || "Unable to reopen request."
+      );
+    } finally {
+      setActionLoading(false);
+    }
+  };
   return (
     <AppLayout
       title="My Requests"
@@ -114,6 +200,7 @@ function MyRequests() {
                   <th>Priority</th>
                   <th>Status</th>
                   <th>Submitted Date</th>
+                  <th>Actions</th>
                 </tr>
               </thead>
 
@@ -141,6 +228,14 @@ function MyRequests() {
                         ? new Date(request.created_at).toLocaleDateString()
                         : "—"}
                     </td>
+                    <td>
+  <button
+    className="secondary-btn"
+    onClick={() => openActivity(request)}
+  >
+    View Activity
+  </button>
+</td>
                   </tr>
                 ))}
               </tbody>
@@ -148,6 +243,104 @@ function MyRequests() {
           </div>
         )}
       </section>
+            {selectedRequest && (
+        <section className="content-card activity-panel">
+          <div className="content-card-heading">
+            <div>
+              <h3>Request Activity</h3>
+              <p>
+                Activity for {selectedRequest.request_code}
+              </p>
+            </div>
+
+            <button
+              className="secondary-btn"
+              onClick={() => setSelectedRequest(null)}
+            >
+              Close
+            </button>
+          </div>
+
+          {actionMessage && (
+            <div className="table-message">{actionMessage}</div>
+          )}
+
+          {actionLoading && (
+            <div className="table-message">Please wait...</div>
+          )}
+
+          <h4>Activity Timeline</h4>
+
+          {history.length === 0 ? (
+            <p>No activity found.</p>
+          ) : (
+            history.map((item, index) => (
+              <div key={item.id || index} className="activity-item">
+                <strong>{item.action}</strong>
+                <p>
+                  {item.actor_name} ({item.actor_role})
+                </p>
+
+                {item.old_status && (
+                  <p>
+                    {item.old_status} → {item.new_status}
+                  </p>
+                )}
+
+                {item.comment && <p>{item.comment}</p>}
+
+                <small>
+                  {item.created_at
+                    ? new Date(item.created_at).toLocaleString()
+                    : ""}
+                </small>
+              </div>
+            ))
+          )}
+
+          <div className="comment-section">
+            <h4>Add Comment</h4>
+
+            <textarea
+              value={comment}
+              onChange={(e) => setComment(e.target.value)}
+              placeholder="Write your comment..."
+              rows={3}
+              className="activity-textarea"
+            />
+
+            <button
+              className="primary-btn"
+              onClick={submitComment}
+              disabled={actionLoading || !comment.trim()}
+            >
+              Add Comment
+            </button>
+          </div>
+
+          {selectedRequest.status === "Resolved" && (
+            <div className="reopen-section">
+              <h4>Reopen Request</h4>
+
+              <textarea
+                value={reopenReason}
+                onChange={(e) => setReopenReason(e.target.value)}
+                placeholder="Explain why this request needs to be reopened..."
+                rows={3}
+                className="activity-textarea"
+              />
+
+              <button
+                className="primary-btn"
+                onClick={reopenRequest}
+                disabled={actionLoading || !reopenReason.trim()}
+              >
+                Reopen Request
+              </button>
+            </div>
+          )}
+        </section>
+      )}
     </AppLayout>
   );
 }

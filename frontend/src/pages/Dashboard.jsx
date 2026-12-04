@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 
 import { useAuth } from "../context/AuthContext";
+import NotificationBell from "../components/NotificationBell";
 import AdminDashboard from "./AdminDashboard";
 import SupportStaffDashboard from "./SupportStaffDashboard";
 
@@ -70,6 +71,7 @@ function Dashboard() {
           </div>
 
           <div className="user-info">
+          <NotificationBell />
             <div className="avatar">
               {user?.full_name?.charAt(0).toUpperCase()}
             </div>
